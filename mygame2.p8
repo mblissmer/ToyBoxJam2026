@@ -17,8 +17,22 @@ __lua__
 function _init()
 	state="game"
 	trains={}
+	--cur_map_spr=0
 	add_train(0,8)
-	cur_map_spr=0
+	set_anims()
+	player={
+		pos=1,
+		next_pos=0,
+		holding="",
+		state="idle",
+		cur_spr=1,
+		frame_idx=1,
+		ticks=0
+	}
+	find_spots()
+end
+
+function set_anims()
 	anims={
 		idle={
 			frames={9,10},
@@ -33,25 +47,14 @@ function _init()
 			speed=1
 		}
 	}
-	player={
-		pos=1,
-		next_pos=0,
-		holding="",
-		state="idle",
-		cur_spr=1,
-		frame_idx=1,
-		ticks=0
-	}
-	find_spots()
-	
 end
 
 function _update()
- if state=="menu" then
-  update_menu()
- elseif state=="game" then
-  update_game()
- end
+	if state=="menu" then
+		update_menu()
+	elseif state=="game" then
+		update_game()
+	end
 end
 
 function update_menu()
@@ -65,49 +68,48 @@ function update_game()
 end
 
 function player_input()
-	if (btnp(⬇️) or 
-				btnp(➡️)) and
-			 player.pos<#move_spots then
+	if (btnp(⬇️) or btnp(➡️)) and player.pos<#move_spots then
 		player.next_pos=player.pos+1
 		player.state="leave"
 		player.ticks=0				
-	elseif (btnp(⬆️) or
-	       btnp(⬅️)) and
-	       player.pos>1 then
-	 player.next_pos=player.pos-1
-	 player.state="leave"
-	 player.ticks=0
-	elseif btnp(❎) and 
-								player.pos=1 then
+	elseif (btnp(⬆️) or btnp(⬅️)) and player.pos>1 then
+		player.next_pos=player.pos-1
+		player.state="leave"
+		player.ticks=0
+	elseif btnp(❎) and player.pos==1 then
 		take_box()
 	end 
+end
+
+function take_box()
+
 end
 
 function update_player()
 	local current_anim=anims[player.state]
 	player.ticks+=1
  
- if player.ticks>=current_anim.speed then
- 	player.ticks=0
- 	player.frame_idx+=1
- 	if player.frame_idx>#current_anim.frames then
- 		if player.state=="leave" then
- 			player.pos=player.next_pos
- 			player.next_pos=0
- 			set_state("arrive")
- 		elseif player.state=="arrive" then
-    set_state("idle")
-   else
-   	player.frame_idx=1
-   end
-  end
- end
+	if player.ticks>=current_anim.speed then
+		player.ticks=0
+		player.frame_idx+=1
+		if player.frame_idx>#current_anim.frames then
+			if player.state=="leave" then
+				player.pos=player.next_pos
+				player.next_pos=0
+				set_state("arrive")
+			elseif player.state=="arrive" then
+				set_state("idle")
+			else
+				player.frame_idx=1
+   			end
+  		end
+ 	end
 end
 
 function set_state(new_state)
-  player.state = new_state
-  player.frame_idx = 1
-  player.ticks = 0
+	player.state = new_state
+	player.frame_idx = 1
+	player.ticks = 0
 end
 
 function update_trains()
@@ -169,11 +171,11 @@ function draw_trains()
 end
 
 function draw_player()
- local current_anim = anims[player.state]
- local current_spr = current_anim.frames[player.frame_idx]
- print(player.pos,0,16)
- print(player.next_pos,0,24)
- spr(current_spr, move_spots[player.pos].x*8, move_spots[player.pos].y*8)
+	local current_anim = anims[player.state]
+	local current_spr = current_anim.frames[player.frame_idx]
+	print(player.pos,0,16)
+	print(player.next_pos,0,24)
+	spr(current_spr, move_spots[player.pos].x*8, move_spots[player.pos].y*8)
 end
 
 function draw_color_picker()
@@ -192,14 +194,23 @@ function find_spots()
 			if fget(mget(x,y),0) then
 				local new_pos={x=x,y=y}
 				add(move_spots,new_pos)
+			elseif fget(mget(x,y),1) then
+				local new_pos={x=x,y=y}
+				add(move_spots,new_pos)
+			elseif fget(mget(x,y),2) then
+				local new_pos={x=x,y=y}
+				add(move_spots,new_pos)
+			elseif fget(mget(x,y),3) then
+				local new_pos={x=x,y=y}
+				add(move_spots,new_pos)
 			end
 			if x==0 or y==0 then
-				if fget(mget(x,y),1) then
+				if fget(mget(x,y),4) then
 					local new_pos={x=x,y=y}
 					add(train_starts,new_pos)
 				end
 			end
-			if fget(mget(x,y),2) then
+			if fget(mget(x,y),5) then
 				colors_spot={x=x,y=y}
 			end
 		end
@@ -209,14 +220,14 @@ end
 --trains
 function add_train(x,y)
 	local train={
-	speed=1,
-	w=8,
-	x=0,
-	y=0,
-	dir_x=1,
-	dir_y=0,
-	cars={},
-	paused=false
+		speed=1,
+		w=8,
+		x=0,
+		y=0,
+		dir_x=1,
+		dir_y=0,
+		cars={},
+		paused=false
 	}
 	add_cars(train,"red")
 	add_cars(train,"blue")
@@ -261,9 +272,7 @@ function update_car_direction(car)
 	end
 
 	--turn up or right
-	if cur_map_spr==18 or 
-	   cur_map_spr==19 or
-		  cur_map_spr==20 then
+	if cur_map_spr==18 or cur_map_spr==19 or cur_map_spr==20 then
 		if car.dir_x==1 then
 			car.dir_x=0
 			car.dir_y=-1
@@ -311,11 +320,11 @@ __gfx__
 99999999222222223333333311111111000000006cc60c0000766600000550000077770000000000000000000000000000000000000000000000000000000000
 9004040526686865366b6b65166c6c6500000000c41c050007656660005665000711116000000000000000000000000000000000000000000000000000000000
 94444445288888853bbbbbb51cccccc500000000ccccccc075666565056776507111111500000000000000000000000000000000000000000000000000000000
-90004005266686653666b6651666c665000000001111115c66656665567007657110011500777700000000000000000000000000000000000000000000000000
-94444445288888853bbbbbb51cccccc5000000006cd16cd565666665567007657110011507111160000000000000000000000000000000000000000000000000
-9555555525555555355555551555555500000000c5c1c5c066656655056776507111111571100115000000000000000000000000000000000000000000000000
-0005500000055000000550000005500000000000dc50dc5006666555005665000611115006111150000000000000000000000000000000000000000000000000
-05064005050640050506400505064005000000000000000000555550000550000055550000555500000000000000000000000000000000000000000000000000
+90004005266686653666b6651666c665000000001111115c66656665567007657110011500777700007777000077770000777700000000000000000000000000
+94444445288888853bbbbbb51cccccc5000000006cd16cd565666665567007657110011507111160071111600711116007111160000000000000000000000000
+9555555525555555355555551555555500000000c5c1c5c06665665505677650711111157110011571188115711bb115711cc115000000000000000000000000
+0005500000055000000550000005500000000000dc50dc5006666555005665000611115006111150061111500611115006111150000000000000000000000000
+05064005050640050506400505064005000000000000000000555550000550000055550000555500005555000055550000555500000000000000000000000000
 05544550000000000000000000000000000000006bb60b0000dccd0000288200003bb300007bb30000e88400007cc50000000000000000000000000000000000
 5544445500000000000000000000000000000000b41b03000dc7ccd00287882003b7bb3000073000000e40000007500000000000000000000000000000000000
 4544445400000000000000000000000000000000bbbbbbb0dc7ccccd287888823b7bbbb307bbbb300e8a884007cccc5000000000000000000000000000000000
@@ -325,7 +334,7 @@ __gfx__
 4444444400000000000000000000000000000000db30db300dccccd00288882003bbbb307bbbb3b5e88948847cc6ccd500000000000000000000000000000000
 54444445000000000000000000000000000000000000000000dccd0000288200003bb30007bb35500e88444007ccd55000000000000000000000000000000000
 __gff__
-0002000000000000000000000000000000020000000000000000000000000000000000000000000401010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+0010000000000000000000000000000000100000000000000000000000000000000000000000002000010204080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
 __map__
 0101010104000000002700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
