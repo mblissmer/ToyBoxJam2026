@@ -1,19 +1,16 @@
 pico-8 cartridge // http://www.pico-8.com
 version 43
 __lua__
---ideas
+--ideas--
 --you can grab boxes as fast as your keyboard will let you move
---trains are randomized, they follow whatever track they're on
---until their stop, where they'll wait X seconds before leaving
+--trains are randomized, they follow whatever track they're on until their stop, where they'll wait X seconds before leaving
 --you have to fill the colored carts with the correct color
 --you get a percentage complete after X trains go by
---there are only X slots to store stuff on each track, so you can't just load
---infinite boxes on all tracks and relax
+--there are only X slots to store stuff on each track, so you can't just load infinite boxes on all tracks and relax
 --maybe extra boxes are punished somehow?
 --you have to get above X percent to clear the level
 --if you fail, you can quit or retry the level
---if you win, camera wooshes over to next level, and you raise onto the
---new box loader spot
+--if you win, camera wooshes over to next level, and you raise onto the new box loader spot
 function _init()
 	state="game"
 	trains={}
@@ -76,13 +73,34 @@ function player_input()
 		player.next_pos=player.pos-1
 		player.state="leave"
 		player.ticks=0
-	elseif btnp(❎) and player.pos==1 then
-		take_box()
+	elseif btnp(❎) then
+		if player.pos==1 then
+			take_box()
+		elseif player.holding!="" then
+			put_box()
+		end
 	end 
 end
 
 function take_box()
+	--figure out which color to take
+	--you can take a different one if you want, it will just override the one you're currently holding
+	player.holding="red"
+end
 
+function put_box()
+	local this_dock=move_spots[player.pos].dock
+	if this_dock.a!="" and this_dock.b!="" and this_dock.c!="" and this_dock.d!="" then
+		return
+	end
+	for i=1,4 do
+		if this_dock[i]=="" then 
+			this_dock[i]=player.holding
+			player.holding=""
+			break
+		end
+	end
+	stop()
 end
 
 function update_player()
@@ -173,9 +191,12 @@ end
 function draw_player()
 	local current_anim = anims[player.state]
 	local current_spr = current_anim.frames[player.frame_idx]
+	local cur_player_pos={x=move_spots[player.pos].x*8,y=move_spots[player.pos].y*8}
 	print(player.pos,0,16)
-	print(player.next_pos,0,24)
-	spr(current_spr, move_spots[player.pos].x*8, move_spots[player.pos].y*8)
+	spr(current_spr, cur_player_pos.x, cur_player_pos.y)
+	if player.holding=="red" then
+		spr(61,cur_player_pos.x,cur_player_pos.y)
+	end
 end
 
 function draw_color_picker()
@@ -192,16 +213,16 @@ function find_spots()
 	for y=0,15 do
 		for x=0,15 do
 			if fget(mget(x,y),0) then
-				local new_pos={x=x,y=y}
+				local new_pos={x=x,y=y,dock={"","","",""}}
 				add(move_spots,new_pos)
 			elseif fget(mget(x,y),1) then
-				local new_pos={x=x,y=y}
+				local new_pos={x=x,y=y,dock={"","","",""}}
 				add(move_spots,new_pos)
 			elseif fget(mget(x,y),2) then
-				local new_pos={x=x,y=y}
+				local new_pos={x=x,y=y,dock={"","","",""}}
 				add(move_spots,new_pos)
 			elseif fget(mget(x,y),3) then
-				local new_pos={x=x,y=y}
+				local new_pos={x=x,y=y,dock={"","","",""}}
 				add(move_spots,new_pos)
 			end
 			if x==0 or y==0 then
@@ -216,6 +237,7 @@ function find_spots()
 		end
 	end
 end
+
 -->8
 --trains
 function add_train(x,y)
@@ -235,10 +257,15 @@ function add_train(x,y)
 	add(trains,train)
 end
 
+function draw_color_picker()
+	spr(54,colors_spot.x*8-8,colors_spot.y*8)
+	spr(55,colors_spot.x*8,colors_spot.y*8)
+	spr(56,colors_spot.x*8+8,colors_spot.y*8)
+end
+
 function add_cars(train,color)
 	local car_count=#train.cars
 	local last_car_x=train.x-(car_count*8)
-
 	local car={
 		color=color,
 		full=false,
@@ -248,7 +275,6 @@ function add_cars(train,color)
 		dir_y=0
 	}
 	add(train.cars,car)
-
 end
 
 function train_off_screen(train)
@@ -327,12 +353,12 @@ __gfx__
 05064005050640050506400505064005000000000000000000555550000550000055550000555500005555000055550000555500000000000000000000000000
 05544550000000000000000000000000000000006bb60b0000dccd0000288200003bb300007bb30000e88400007cc50000000000000000000000000000000000
 5544445500000000000000000000000000000000b41b03000dc7ccd00287882003b7bb3000073000000e40000007500000000000000000000000000000000000
-4544445400000000000000000000000000000000bbbbbbb0dc7ccccd287888823b7bbbb307bbbb300e8a884007cccc5000000000000000000000000000000000
-455a9554000000000000000000000000000000001111113bc7cccccc87888888b7bbbbbb7b33bbb3e888a8847cc7ccc500000000000000000000000000000000
-411a9114000000000000000000000000000000006bd16bd3cccccccc88888888bbbbbbbbab333bb3e8a999847cc66cc500000000000000000000000000000000
-4445544400000000000000000000000000000000b3b1b3b0dccccccd288888823bbbbbb3abb33bb5e89994847c766cc500000000000000000000000000000000
-4444444400000000000000000000000000000000db30db300dccccd00288882003bbbb307bbbb3b5e88948847cc6ccd500000000000000000000000000000000
-54444445000000000000000000000000000000000000000000dccd0000288200003bb30007bb35500e88444007ccd55000000000000000000000000000000000
+4544445400000000000000000000000000000000bbbbbbb0dc7ccccd287888823b7bbbb307bbbb300e8a884007cccc50000dd000000220000003300000000000
+455a9554000000000000000000000000000000001111113bc7cccccc87888888b7bbbbbb7b33bbb3e888a8847cc7ccc500dccd0000288200003bb30000000000
+411a9114000000000000000000000000000000006bd16bd3cccccccc88888888bbbbbbbbab333bb3e8a999847cc66cc50dc7ccd00287882003b7bb3000000000
+4445544400000000000000000000000000000000b3b1b3b0dccccccd288888823bbbbbb3abb33bb5e89994847c766cc50dccccd00288882003bbbb3000000000
+4444444400000000000000000000000000000000db30db300dccccd00288882003bbbb307bbbb3b5e88948847cc6ccd500dccd0000288200003bb30000000000
+54444445000000000000000000000000000000000000000000dccd0000288200003bb30007bb35500e88444007ccd550000dd000000220000003300000000000
 __gff__
 0010000000000000000000000000000000100000000000000000000000000000000000000000002000010204080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
