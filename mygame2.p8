@@ -90,9 +90,6 @@ end
 
 function put_box()
 	local this_dock=move_spots[player.pos].dock
-	if this_dock.a!="" and this_dock.b!="" and this_dock.c!="" and this_dock.d!="" then
-		return
-	end
 	for i=1,4 do
 		if this_dock[i]=="" then 
 			this_dock[i]=player.holding
@@ -100,7 +97,6 @@ function put_box()
 			break
 		end
 	end
-	stop()
 end
 
 function update_player()
