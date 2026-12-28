@@ -25,7 +25,7 @@ function _init()
 	debug2=""
 	debug3=""
 	levels={
-		{90,"r",90,"r",90,"r"},
+		{9,"rr",8,"gg",7,"bb"},
 		{3,"r",3,"g",3,"b"},
 		{3,"rr",4,"rr"}
 	}
@@ -33,6 +33,31 @@ function _init()
 	train_spawn_timer=0
 	train_sequence=1
 	level_ready_to_end=false
+	level_score=0
+	total_score=0
+end
+
+function init_level_transition()
+	--
+	box1_x1={64,0,10}
+	box2_x1={64,0,11}
+
+	box1_y1={64,0,32}
+	box2_y1={64,0,33}
+
+	box1_x2={64,0,118}
+	box2_x2={64,0,117}
+
+	box1_y2={64,0,96}
+	box2_y2={64,0,95}
+
+	box_duration=20
+	level_result_line="level " .. current_level .. " complete!"
+	level_score_line="score: " .. level_score
+	total_score_line="total: " .. total_score
+	next_level_line="press ❎ to continue"
+	next_level_timer=0
+	done_moving=false
 end
 
 function set_anims()
@@ -57,6 +82,8 @@ function _update()
 		update_menu()
 	elseif state=="game" then
 		update_game()
+	elseif state=="next level" then
+		update_next_level()
 	end
 end
 
@@ -71,18 +98,74 @@ function update_game()
 	player_input()
 	update_player()
 	update_trains() 
+	if level_ready_to_end==true and #trains==0 then
+		state="next level"
+		set_player_state("leave")
+		init_level_transition()
+	end
+end
+
+function update_next_level()
+
+	local current_anim=anims[player.state]
+	player.ticks+=1
+ 
+	if player.ticks>=current_anim.speed then
+		player.ticks=0
+		player.frame_idx+=1
+		if player.frame_idx>#current_anim.frames then
+			if player.state=="leave" then
+				player.pos=player.next_pos
+				player.next_pos=0
+				set_player_state("arrive")
+   			end
+  		end
+ 	end
+
+	if next_level_timer>box_duration then
+		done_moving=true
+		return
+	end
+
+	next_level_timer+=1
+
+	box1_x1[2]=flr(easeinoutquad(box1_x1))
+	box1_x2[2]=flr(easeinoutquad(box1_x2))
+	box1_y1[2]=flr(easeinoutquad(box1_y1))
+	box1_y2[2]=flr(easeinoutquad(box1_y2))
+
+	box2_x1[2]=flr(easeinoutquad(box2_x1))
+	box2_x2[2]=flr(easeinoutquad(box2_x2))
+	box2_y1[2]=flr(easeinoutquad(box2_y1))
+	box2_y2[2]=flr(easeinoutquad(box2_y2))
+
+end
+
+function easeinoutquad(corner)
+	local t=next_level_timer/box_duration
+	local p=0
+	if(t<.5) then
+		p=t*t*2
+	else
+		t-=1
+		p=1-t*t*2
+	end
+	local full_dist=corner[3]-corner[1]
+	local this_dist=full_dist*p
+	return corner[1] + this_dist
 end
 
 function check_spawn_times()
+	if train_sequence>#levels[current_level] then
+		level_ready_to_end=true
+		return
+	end
 	local timer=levels[current_level][train_sequence]
 	train_spawn_timer+=1
 	if train_spawn_timer>=timer then
 		train_spawn_timer=0
 		add_train(levels[current_level][train_sequence+1])
-		--train_sequence+=2
-		if train_sequence>#train_starts then
-			level_ready_to_end=true
-		end
+		train_sequence+=2
 	end
 end
 
@@ -107,7 +190,12 @@ function _draw()
 		draw_menu()
 	elseif state=="game" then
 		draw_game()
+	elseif state=="next level" then
+		draw_next_level()
 	end
+	print(debug1,0,0,7)
+	print(debug2,0,8,7)
+	print(debug3,0,16,7)
 end
 
 function draw_menu()
@@ -128,14 +216,32 @@ function draw_game()
 	draw_trains()
 	draw_player()
 	draw_color_dock()
-	print(debug1,0,0,7)
-	print(debug2,0,8,7)
-	print(debug3,0,16,7)
+	print("score: " .. level_score,0,120,7)
+end
+
+function draw_next_level()
+	cls()
+	map()
+	replace_backgrounds()
+	draw_docks()
+	draw_player()
+	draw_color_dock()
+	rectfill(box1_x1[2],box1_y1[2],box1_x2[2],box1_y2[2],7)
+	rectfill(box2_x1[2],box2_y1[2],box2_x2[2],box2_y2[2],5)
+	if done_moving then
+		local upper_x=64-(#level_result_line*2)
+		local first_x=64-(#level_score_line*2)
+		local second_x=64-(#total_score_line*2)
+		local third_x=64-(#next_level_line*2)
+		print(level_result_line,upper_x,44,7)
+		print(level_score_line,first_x,56,7)
+		print(total_score_line,second_x,64,7)
+		print(next_level_line,third_x,76,7)
+	end
 end
 
 
 function replace_backgrounds()
-	
 	for spot in all(move_spots) do
 		palt(0,false)
 		spr(0,spot.x*8,spot.y*8)
@@ -266,13 +372,11 @@ function check_train_off_screen(train)
 end
 
 function add_to_score(train)
-	local score=0
 	for car in all(train.cars) do
 		if car.full then
-			score+=1
+			level_score+=1
 		end
 	end
-	debug3="score: "..score
 end
 
 function update_car_direction(car)
@@ -375,12 +479,14 @@ function check_dock(train)
 	train.car_being_checked+=1
 	if train.car_being_checked>#train.cars then
 		train.at_dock=false
+		--TODO Add one last check. All train cars against all dock spots
 		return
 	end
-	for dock_spot in all(move_spots[train.which_dock].dock) do
-		if train.cars[train.car_being_checked].color==dock_spot then
+	for i=#move_spots[train.which_dock].dock, 1, -1 do
+		if train.cars[train.car_being_checked].color==move_spots[train.which_dock].dock[i] then
 			train.cars[train.car_being_checked].full=true
-			move_spots[train.which_dock].dock[train.car_being_checked]=""
+			move_spots[train.which_dock].dock[i]=""
+			break
 		end
 	end
 	train.checking_timer=0
@@ -478,9 +584,9 @@ function update_player()
 			if player.state=="leave" then
 				player.pos=player.next_pos
 				player.next_pos=0
-				set_state("arrive")
+				set_player_state("arrive")
 			elseif player.state=="arrive" then
-				set_state("idle")
+				set_player_state("idle")
 			else
 				player.frame_idx=1
    			end
@@ -488,13 +594,14 @@ function update_player()
  	end
 end
 
-function set_state(new_state)
+function set_player_state(new_state)
 	player.state = new_state
 	player.frame_idx = 1
 	player.ticks = 0
 end
 
 function draw_player()
+	if player.pos==0 then return end
 	local current_anim = anims[player.state]
 	local current_spr = current_anim.frames[player.frame_idx]
 	local cur_player_pos={x=move_spots[player.pos].x*8,y=move_spots[player.pos].y*8}
