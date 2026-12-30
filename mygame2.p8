@@ -4,96 +4,17 @@ __lua__
 --startup
 --ideas--
 --DONE	you can grab boxes as fast as your keyboard will let you move
---trains are randomized, they follow whatever track they're on until their stop, where they'll wait X seconds before leaving
---you have to fill the colored carts with the correct color
---you get a percentage complete after X trains go by
---there are only X slots to store stuff on each track, so you can't just load infinite boxes on all tracks and relax
---maybe extra boxes are punished somehow?
---you have to get above X percent to clear the level
+--DONE trains are randomized, they follow whatever track they're on until their stop, where they'll wait X seconds before leaving
+--DONE you have to fill the colored carts with the correct color
+--DONE you get a percentage complete after X trains go by
+--DONE you have to get above X percent to clear the level
+--DONE there are only X slots to store stuff on each track, so you can't just load infinite boxes on all tracks and relax
+--pick up boxes from slots not just from base? that way you can fix mistakes?
 --if you fail, you can quit or retry the level
 --if you win, camera wooshes over to lvl_transition, and you raise onto the new box loader spot
 function _init()
 	state="menu"
 	trains={}
-	set_anims()
-	create_player()
-	find_spots()
-	color_hub={"r","g","b"}
-	--color_hub = the base where you pick up a colored box
-	--dock(s) = the spots where you drop off boxes for trains
-	debug1=""
-	debug2=""
-	debug3=""
-	levels={
-		{9,"rr",8,"gg",7,"bb"},
-		{3,"r",3,"g",3,"b"},
-		{3,"rr",4,"rr"}
-	}
-	current_level=1
-	train_spawn_timer=0
-	train_sequence=1
-	level_ready_to_end=false
-	level_score=0
-	total_score=0
-	camera_pos={
-		old_pos={x=0,y=0},
-		new_pos={x=129,y=0},
-		cur_pos={x=0,y=0},
-		ticks=0,
-		move_duration=30,
-		move_pct=0
-		}
-end
-
-function init_level_transition()
-	
-	lt={
-		box1_x1={64,0,10},
-		box2_x1={64,0,11},
-
-		box1_y1={64,0,32},
-		box2_y1={64,0,33},
-
-		box1_x2={64,0,118},
-		box2_x2={64,0,117},
-
-		box1_y2={64,0,96},
-		box2_y2={64,0,95},
-
-		box_duration=20,
-		win=false,
-		car_count=0,
-		level_result_line="level " .. current_level,
-		level_score_line="score: " .. level_score .. "/",
-		total_score_line="total: " .. total_score,
-		next_level_line="press ❎ to ",
-		next_level_timer=0,
-		state="opening" -- opening, waiting, closing
-	}
-
-	for entry in all(levels[current_level]) do
-		if type(entry)=="string" then
-			lt.car_count+=#entry
-		end
-	end
-
-	lt.level_score_line=lt.level_score_line .. lt.car_count
-
-	local score_pct=level_score/lt.car_count
-	if score_pct>=0.6 then
-		lt.level_result_line=lt.level_result_line .. " complete!"
-		lt.next_level_line=lt.next_level_line .. "continue"
-		lt.win=true
-	else
-		lt.level_result_line=lt.level_result_line .. " failed!"
-		lt.next_level_line=lt.next_level_line .. "retry"
-		lt.win=false
-	end
-
-
-end
-
-function set_anims()
 	anims={
 		idle={
 			frames={9,10},
@@ -108,6 +29,38 @@ function set_anims()
 			speed=1
 		}
 	}
+	color_hub={
+		order="rgb",
+		r_pos={old=0,cur=0,new=0},
+		g_pos={old=0,cur=0,new=0},
+		b_pos={old=0,cur=0,new=0}
+	}
+	--color_hub = the base where you pick up a colored box
+	--dock(s) = the spots where you drop off boxes for trains
+	debug1=""
+	debug2=""
+	debug3=""
+	levels={
+		{9,"rr"},
+		{0,"g",9,"g",9,"g"},
+		{9,"rr",9,"rr"}
+	}
+	current_level=1
+	train_spawn_timer=0
+	train_sequence=1
+	level_ready_to_end=false
+	level_score=0
+	total_score=0
+	camera_pos={
+		old_pos={x=0,y=0},
+		new_pos={x=0,y=0},
+		cur_pos={x=0,y=0},
+		ticks=0,
+		move_duration=30,
+		move_pct=0
+		}
+	create_player()
+	find_spots()
 end
 
 function _update()
@@ -120,116 +73,30 @@ function _update()
 	end
 end
 
-function update_menu()
-	if btnp(❎) then
-		state="game"
-		camera(camera_pos.cur_pos.x,camera_pos.cur_pos.y)
+function _draw()
+	if state=="menu" then
+		draw_menu()
+	elseif state=="game" then
+		draw_game()
+	elseif state=="lvl_transition" then
+		draw_level_transition()
+	end
+	print(debug1,base_pxl_to_camera_pxl(0,"x"),base_pxl_to_camera_pxl(0,"y"),7)
+	print(debug2,base_pxl_to_camera_pxl(0,"x"),base_pxl_to_camera_pxl(8,"y"),7)
+	print(debug3,base_pxl_to_camera_pxl(0,"x"),base_pxl_to_camera_pxl(16,"y"),7)
+	-- print(state,base_pxl_to_camera_pxl(0,"x"),base_pxl_to_camera_pxl(24,"y"),7)
+	-- print(player.state,base_pxl_to_camera_pxl(0,"x"),base_pxl_to_camera_pxl(32,"y"),7)
+	-- if lt!=nil then
+	-- 	print(lt.state,base_pxl_to_camera_pxl(0,"x"),base_pxl_to_camera_pxl(40,"y"),7)
+	-- end
+	if move_spots!=nil then
+		print("spot 1 x: " .. move_spots[1].x,base_pxl_to_camera_pxl(0,"x"),base_pxl_to_camera_pxl(24,"y"),7)
+		print("spot 1 y: " .. move_spots[1].y,base_pxl_to_camera_pxl(0,"x"),base_pxl_to_camera_pxl(32,"y"),7)
 	end
 end
 
-function update_game()
-	check_spawn_times()
-	player_input()
-	update_player()
-	update_trains() 
-	if level_ready_to_end==true and #trains==0 then
-		state="lvl_transition"
-		set_player_state("leave")
-		init_level_transition()
-	end
-end
-
-function update_level_transition()
-
-	local current_anim=anims[player.state]
-	player.ticks+=1
- 
-	if player.ticks>=current_anim.speed then 
-		player.ticks=0
-		player.frame_idx+=1
-		if player.frame_idx>#current_anim.frames then
-			if player.state=="leave" then
-				player.pos=player.next_pos
-				player.next_pos=0
-				set_player_state("arrive")
-   			end
-  		end
- 	end
-
-
-	if lt.state=="waiting" then
-		if btnp(❎) then	
-			lt.state="closing" 
-			lt.next_level_timer=0
-		end
-		return
-		
-	end
-
-	if lt.state=="opening" and lt.next_level_timer>lt.box_duration then
-		lt.state="waiting"
-		lt.next_level_timer=0
-		return
-	end
-
-	if lt.state=="closing" and lt.next_level_timer>lt.box_duration then
-		lt.state="loading"
-		lt.next_level_timer=0
-		return
-	end
-
-	if lt.state=="loading" and lt.next_level_timer>lt.box_duration then
-		local i=1
-		-- if lt.win then
-		-- 	current_level+=1
-		-- 	total_score+=level_score
-		-- end
-		-- level_score=0
-		-- level_ready_to_end=false
-		-- train_spawn_timer=0
-		-- train_sequence=1
-		-- trains={}
-		-- state="game"
-		-- camera_pos.old_pos.x=camera_pos.cur_pos.x
-		-- camera_pos.old_pos.y=camera_pos.cur_pos.y
-		-- camera_pos.new_pos.x=0
-		-- camera_pos.new_pos.y=0
-		-- camera_pos.ticks=0
-		-- camera(camera_pos.cur_pos.x,camera_pos.cur_pos.y)
-		return
-	end
-
-	lt.next_level_timer+=1
-
-	if lt.state=="opening" then 
-		lt.box1_x1[2]=flr(easeinoutquad(lt.box1_x1))
-		lt.box1_x2[2]=flr(easeinoutquad(lt.box1_x2))
-		lt.box1_y1[2]=flr(easeinoutquad(lt.box1_y1))
-		lt.box1_y2[2]=flr(easeinoutquad(lt.box1_y2))
-
-		lt.box2_x1[2]=flr(easeinoutquad(lt.box2_x1))
-		lt.box2_x2[2]=flr(easeinoutquad(lt.box2_x2))
-		lt.box2_y1[2]=flr(easeinoutquad(lt.box2_y1))
-		lt.box2_y2[2]=flr(easeinoutquad(lt.box2_y2))
-	elseif lt.state=="closing" then
-		lt.box1_x1[2]=flr(easeinoutquad({lt.box1_x1[3],lt.box1_x1[2],lt.box1_x1[1]}))
-		lt.box1_x2[2]=flr(easeinoutquad({lt.box1_x2[3],lt.box1_x2[2],lt.box1_x2[1]}))
-		lt.box1_y1[2]=flr(easeinoutquad({lt.box1_y1[3],lt.box1_y1[2],lt.box1_y1[1]}))
-		lt.box1_y2[2]=flr(easeinoutquad({lt.box1_y2[3],lt.box1_y2[2],lt.box1_y2[1]}))
-
-		lt.box2_x1[2]=flr(easeinoutquad({lt.box2_x1[3],lt.box2_x1[2],lt.box2_x1[1]}))
-		lt.box2_x2[2]=flr(easeinoutquad({lt.box2_x2[3],lt.box2_x2[2],lt.box2_x2[1]}))
-		lt.box2_y1[2]=flr(easeinoutquad({lt.box2_y1[3],lt.box2_y1[2],lt.box2_y1[1]}))
-		lt.box2_y2[2]=flr(easeinoutquad({lt.box2_y2[3],lt.box2_y2[2],lt.box2_y2[1]}))
-	elseif lt.state=="loading" then
-		camera_pos.cur_pos.x=flr(easeinoutquad({camera_pos.old_pos.x,camera_pos.cur_pos.x,camera_pos.new_pos.x}))
-		camera_pos.cur_pos.y=flr(easeinoutquad({camera_pos.old_pos.y,camera_pos.cur_pos.y,camera_pos.new_pos.y}))
-		camera(camera_pos.cur_pos.x,camera_pos.cur_pos.y)
-	end
-	
-
-end
-
+-->8
+--functions
 function easeinoutquad(corner)
 	local t=lt.next_level_timer/lt.box_duration
 	local p=0
@@ -244,101 +111,74 @@ function easeinoutquad(corner)
 	return corner[1] + this_dist
 end
 
-function check_spawn_times()
-	if train_sequence>#levels[current_level] then
-		level_ready_to_end=true
-		return
+function scrposx_t(i)
+	return (i\8)-(camera_pos.cur_pos.x\8)
+end
+function scrposy_t(i)
+	return (i\8)-(camera_pos.cur_pos.y\8)
+end
+
+function scrposx(i)
+	return (i)-(camera_pos.cur_pos.x)
+end
+function scrposy(i)
+	return (i)-(camera_pos.cur_pos.y)
+end
+
+function base_pxl_to_camera_pxl(i,axis)
+	if axis=="x" then
+		return (i)+(camera_pos.cur_pos.x)
+	elseif axis=="y" then
+		return (i)+(camera_pos.cur_pos.y)
 	end
-	local timer=levels[current_level][train_sequence]
-	train_spawn_timer+=1
-	if train_spawn_timer>=timer then
-		train_spawn_timer=0
-		add_train(levels[current_level][train_sequence+1])
-		train_sequence+=2
+end
+function base_pxl_to_camera_tile(i,axis)
+	if axis=="x" then
+		return (i\8)+(camera_pos.cur_pos.x\8)
+	elseif axis=="y" then
+		return (i\8)+(camera_pos.cur_pos.y\8)
 	end
 end
 
-function rotate_colors(dir)
-	if dir==⬅️ then 
-		local last = color_hub[#color_hub]
-		for i = #color_hub, 2, -1 do
-			color_hub[i] = color_hub[i - 1]
-		end
-		color_hub[1] = last
-	elseif dir==➡️ then 
-		local first = color_hub[1]
-		for i=1,#color_hub-1 do
-			color_hub[i] = color_hub[i + 1]
-		end
-		color_hub[#color_hub] = first
+-->8
+--game routines
+function update_game()
+	check_spawn_times()
+	player_input()
+	update_player()
+	update_trains() 
+	if level_ready_to_end==true and #trains==0 then
+		state="lvl_transition"
+		set_player_state("leave")
+		init_level_transition()
 	end
-end
-
-function _draw()
-	if state=="menu" then
-		draw_menu()
-	elseif state=="game" then
-		draw_game()
-	elseif state=="lvl_transition" then
-		draw_level_transition()
-	end
-	print(debug1,0,0,7)
-	print(debug2,0,8,7)
-	print(debug3,0,16,7)
-end
-
-function draw_menu()
-	cls()
-	local first_text="Untitled Train Game"
-	local first_x=64-(#first_text*2)
-	local second_text="press ❎ to start"
-	local second_x=64-(#second_text*2)
-	print(first_text,first_x,40,7)
-	print(second_text,second_x,50,7)
 end
 
 function draw_game()
 	cls()
 	map()
+	--camera() -- set the camera back to 0 so sprite positioning works
 	replace_backgrounds()
 	draw_docks()
 	draw_trains()
 	draw_player()
 	draw_color_dock()
-	print("score: " .. level_score,0,120,7)
+	print("score: " .. level_score,base_pxl_to_camera_pxl(0,"x"),base_pxl_to_camera_pxl(120,"y"),7)
+	--camera(camera_pos.cur_pos.x,camera_pos.cur_pos.y) --put the camera where it should be
 end
 
-function draw_level_transition()
-	cls()
-	map()
-	replace_backgrounds()
-	draw_docks()
-	draw_player()
-	draw_color_dock()
-	rectfill(lt.box1_x1[2],lt.box1_y1[2],lt.box1_x2[2],lt.box1_y2[2],7)
-	rectfill(lt.box2_x1[2],lt.box2_y1[2],lt.box2_x2[2],lt.box2_y2[2],5)
-	if lt.state=="waiting" then
-		local upper_x=64-(#lt.level_result_line*2)
-		local first_x=64-(#lt.level_score_line*2)
-		local second_x=64-(#lt.total_score_line*2)
-		local third_x=64-(#lt.next_level_line*2)
-		print(lt.level_result_line,upper_x,44,7)
-		print(lt.level_score_line,first_x,56,7)
-		print(lt.total_score_line,second_x,64,7)
-		print(lt.next_level_line,third_x,76,7)
-	end
-end
 
 
 function replace_backgrounds()
 	for spot in all(move_spots) do
 		palt(0,false)
-		spr(0,spot.x*8,spot.y*8)
+		spr(0,spot.x*8,spot.y*8) --black background
 		palt()
-		sspr(64,16,8,2,spot.x*8,spot.y*8+3)
+		sspr(64,16,8,2,spot.x*8,spot.y*8+3) --build platform from parts of sprite
 		sspr(64,19,8,1,spot.x*8,spot.y*8+5)
 		sspr(64,22,8,2,spot.x*8,spot.y*8+6)
 	end
+
 end
 
 function draw_docks()
@@ -358,9 +198,10 @@ function draw_docks()
 end
 
 function draw_color_dock()
+	if move_spots==nil or #move_spots==0 then return end
 	local color_hub_location=move_spots[1]
-	for i=1,#color_hub do
-		change_color(color_hub[i])
+	for i=1,#color_hub.order do
+		change_color(sub(color_hub.order,i,i))
 		spr(25,color_hub_location.x*8-(8*i),color_hub_location.y*8)
 		pal()
 	end
@@ -389,21 +230,247 @@ end
 function find_spots()
 	move_spots={}
 	train_starts={}
-	for y=0,15 do
-		for x=0,15 do
-			if mget(x,y)==48 or mget(x,y)==49 then
-				local new_pos={x=x,y=y,dock={"","","",""}}
+
+	for y=0,127,8 do
+		for x=0,127,8 do
+			local raw_tile_x=base_pxl_to_camera_tile(x,"x") --base plus offset
+			local raw_tile_y=base_pxl_to_camera_tile(y,"y")
+			--local mgetx=x\8 --local tile, 0-15
+			--local mgety=y\8
+			debug1=raw_tile_x
+			debug2=raw_tile_y
+			--debug3=mgetx
+			--debug4=mgety
+			if mget(raw_tile_x,raw_tile_y)==40 then
+				local new_pos={x=raw_tile_x,y=raw_tile_y,dock={"","","",""}}
 				add(move_spots,new_pos)
 			end
 			if x==0 or y==0 then
-				if fget(mget(x,y),4) then
-					local new_pos={x=x,y=y}
+				if fget(mget(raw_tile_x,raw_tile_y),4) then
+					local new_pos={x=raw_tile_x,y=raw_tile_y}
 					add(train_starts,new_pos)
 				end
 			end
-			if fget(mget(x,y),5) then
-				colors_spot={x=x,y=y}
+			if fget(mget(raw_tile_x,raw_tile_y),5) then
+				colors_spot={x=raw_tile_x,y=raw_tile_y}
 			end
+		end
+	end
+end
+
+function check_spawn_times()
+	if train_sequence>#levels[current_level] then
+		level_ready_to_end=true
+		return
+	end
+	local timer=levels[current_level][train_sequence]
+	train_spawn_timer+=1
+	if train_spawn_timer>=timer then
+		train_spawn_timer=0
+		add_train(levels[current_level][train_sequence+1])
+		train_sequence+=2
+	end
+end
+
+function rotate_colors(dir)
+	if dir==⬅️ then 
+		color_hub.order=sub(color_hub.order,3) .. sub(color_hub.order,1,2)
+	elseif dir==➡️ then 
+		color_hub.order=sub(color_hub.order,2) .. sub(color_hub.order,1,1)
+	end
+end
+
+-->8
+--menu routines
+function update_menu()
+	if btnp(❎) then
+		state="game"
+		camera(camera_pos.cur_pos.x,camera_pos.cur_pos.y)
+	end
+end
+
+function draw_menu()
+	cls()
+	local first_text="Untitled Train Game"
+	local first_x=64-(#first_text*2)
+	local second_text="press ❎ to start"
+	local second_x=64-(#second_text*2)
+	print(first_text,first_x,40,7)
+	print(second_text,second_x,50,7)
+end
+
+-->8
+--transition routines
+function init_level_transition()
+	
+	lt={
+		box1_x1={64,0,10},
+		box2_x1={64,0,11},
+
+		box1_y1={64,0,32},
+		box2_y1={64,0,33},
+
+		box1_x2={64,0,118},
+		box2_x2={64,0,117},
+
+		box1_y2={64,0,96},
+		box2_y2={64,0,95},
+
+		box_duration=20,
+		win=false,
+		car_count=0,
+		level_result_line="level " .. current_level,
+		level_score_line="score: " .. level_score .. "/",
+		total_score_line="total: " .. total_score,
+		next_level_line="press ❎ to ",
+		next_level_timer=0,
+		state="opening" -- opening, waiting, closing, loading
+	}
+
+	for entry in all(levels[current_level]) do
+		if type(entry)=="string" then
+			lt.car_count+=#entry
+		end
+	end
+
+	lt.level_score_line=lt.level_score_line .. lt.car_count
+
+	local score_pct=level_score/lt.car_count
+	if score_pct>=0.6 then
+		lt.level_result_line=lt.level_result_line .. " complete!"
+		lt.next_level_line=lt.next_level_line .. "continue"
+		lt.win=true
+	else
+		lt.level_result_line=lt.level_result_line .. " failed!"
+		lt.next_level_line=lt.next_level_line .. "retry"
+		lt.win=false
+	end
+end
+
+function update_level_transition()
+
+	if lt.state=="done" then
+		state="game"
+		return
+	end
+
+	if lt.state=="waiting" then
+		if btnp(❎) then	
+			lt.state="closing" 
+			lt.next_level_timer=0
+		end
+		return
+	end
+
+	if lt.state=="opening" and lt.next_level_timer>lt.box_duration then
+		lt.state="waiting"
+		lt.next_level_timer=0
+		return
+	end
+
+	if lt.state=="closing" and lt.next_level_timer>lt.box_duration then
+		lt.state="loading"
+		lt.next_level_timer=0
+		camera_pos.old_pos.x=camera_pos.cur_pos.x
+		camera_pos.old_pos.y=camera_pos.cur_pos.y
+		camera_pos.new_pos.x+=129
+		camera_pos.new_pos.y=0
+		if camera_pos.new_pos.x>16384 then
+			camera_pos.new_pos.x=0
+			camera_pos.new_pos.y+=129
+		end
+		camera_pos.ticks=0
+		return
+	end
+
+	if lt.state=="loading" and lt.next_level_timer>lt.box_duration then
+		if lt.win then
+			current_level+=1
+			total_score+=level_score
+		end
+		level_score=0
+		level_ready_to_end=false
+		train_spawn_timer=0
+		train_sequence=1
+		trains={}
+		lt.state="done"
+		find_spots()
+		return
+	end
+
+	local current_anim=anims[player.state]
+	
+	if player.ticks>=current_anim.speed then 
+		player.ticks=0
+		player.frame_idx+=1
+		if player.frame_idx>#current_anim.frames then
+			if player.state=="leave" then
+				player.pos=player.next_pos
+				player.next_pos=0
+				set_player_state("arrive")
+   			end
+  		end
+	else player.ticks+=1
+ 	end
+
+	lt.next_level_timer+=1
+
+	if lt.state=="opening" then 
+		lt.box1_x1[2]=flr(easeinoutquad(lt.box1_x1))
+		lt.box1_x2[2]=flr(easeinoutquad(lt.box1_x2))
+		lt.box1_y1[2]=flr(easeinoutquad(lt.box1_y1))
+		lt.box1_y2[2]=flr(easeinoutquad(lt.box1_y2))
+
+		lt.box2_x1[2]=flr(easeinoutquad(lt.box2_x1))
+		lt.box2_x2[2]=flr(easeinoutquad(lt.box2_x2))
+		lt.box2_y1[2]=flr(easeinoutquad(lt.box2_y1))
+		lt.box2_y2[2]=flr(easeinoutquad(lt.box2_y2))
+	elseif lt.state=="closing" then
+		lt.box1_x1[2]=flr(easeinoutquad({lt.box1_x1[3],lt.box1_x1[2],lt.box1_x1[1]}))
+		lt.box1_x2[2]=flr(easeinoutquad({lt.box1_x2[3],lt.box1_x2[2],lt.box1_x2[1]}))
+		lt.box1_y1[2]=flr(easeinoutquad({lt.box1_y1[3],lt.box1_y1[2],lt.box1_y1[1]}))
+		lt.box1_y2[2]=flr(easeinoutquad({lt.box1_y2[3],lt.box1_y2[2],lt.box1_y2[1]}))
+
+		lt.box2_x1[2]=flr(easeinoutquad({lt.box2_x1[3],lt.box2_x1[2],lt.box2_x1[1]}))
+		lt.box2_x2[2]=flr(easeinoutquad({lt.box2_x2[3],lt.box2_x2[2],lt.box2_x2[1]}))
+		lt.box2_y1[2]=flr(easeinoutquad({lt.box2_y1[3],lt.box2_y1[2],lt.box2_y1[1]}))
+		lt.box2_y2[2]=flr(easeinoutquad({lt.box2_y2[3],lt.box2_y2[2],lt.box2_y2[1]}))
+	elseif lt.state=="loading" then
+		camera_pos.cur_pos.x=flr(easeinoutquad({camera_pos.old_pos.x,camera_pos.cur_pos.x,camera_pos.new_pos.x}))
+		camera_pos.cur_pos.y=flr(easeinoutquad({camera_pos.old_pos.y,camera_pos.cur_pos.y,camera_pos.new_pos.y}))
+		camera(camera_pos.cur_pos.x,camera_pos.cur_pos.y)
+	end
+end
+
+function draw_level_transition()
+	cls()
+	map()
+	replace_backgrounds()
+	draw_docks()
+	draw_player()
+	draw_color_dock()
+	if lt.state!="loading" then
+		rectfill(
+			base_pxl_to_camera_pxl(lt.box1_x1[2],"x"),
+			base_pxl_to_camera_pxl(lt.box1_y1[2],"y"),
+			base_pxl_to_camera_pxl(lt.box1_x2[2],"x"),
+			base_pxl_to_camera_pxl(lt.box1_y2[2],"y"),
+			7)
+		rectfill(
+			base_pxl_to_camera_pxl(lt.box2_x1[2],"x"),
+			base_pxl_to_camera_pxl(lt.box2_y1[2],"y"),
+			base_pxl_to_camera_pxl(lt.box2_x2[2],"x"),
+			base_pxl_to_camera_pxl(lt.box2_y2[2],"y"),
+			5)
+		if lt.state=="waiting" then
+			local upper_x=base_pxl_to_camera_pxl(64-(#lt.level_result_line*2),"x")
+			local first_x=base_pxl_to_camera_pxl(64-(#lt.level_score_line*2),"x")
+			local second_x=base_pxl_to_camera_pxl(64-(#lt.total_score_line*2),"x")
+			local third_x=base_pxl_to_camera_pxl(64-(#lt.next_level_line*2),"x")
+			print(lt.level_result_line,upper_x,base_pxl_to_camera_pxl(44,"y"),7)
+			print(lt.level_score_line,first_x,base_pxl_to_camera_pxl(56,"y"),7)
+			print(lt.total_score_line,second_x,base_pxl_to_camera_pxl(64,"y"),7)
+			print(lt.next_level_line,third_x,base_pxl_to_camera_pxl(76,"y"),7)
 		end
 	end
 end
@@ -449,7 +516,9 @@ end
 function check_train_off_screen(train)
 	 local train_off_screen=true
 	 for car in all(train.cars) do
-		if car.x<128 and car.y<128 then
+		local carx=scrposx(car.x)
+		local cary=scrposy(car.y)
+		if carx<128 and cary<128 then
 			train_off_screen=false
 			break
 		end
@@ -469,7 +538,10 @@ function add_to_score(train)
 end
 
 function update_car_direction(car)
-	local cur_map_spr=mget(car.x/8,car.y/8)
+	local cur_map_spr=mget(
+		car.x/8,
+		car.y/8
+	)
 
 	--going right
 	if car.dir_x==1 and car.dir_y==0 then
@@ -515,8 +587,15 @@ function update_car_direction(car)
 end
 
 function check_train_engine_location(train)
-	local spot_below_engine=mget(train.x/8,train.y/8+1)
-	if spot_below_engine==49 then
+	local trainx=train.x/8
+	local trainy=train.y/8
+	local spot_below_engine=mget(trainx,trainy+1)
+	m1=trainx
+	m2=trainy
+	mbb=train
+	m3=spot_below_engine
+	-- if current_level>1 then stop() end
+	if spot_below_engine==40 then
 		train.at_dock=true
 		train.checking_timer=0
 		find_this_train_dock(train)
@@ -524,8 +603,10 @@ function check_train_engine_location(train)
 end
 
 function find_this_train_dock(train)
+	local trainx=train.x\8
+	local trainy=train.y\8
 	for i=2,#move_spots do
-		if move_spots[i].x==train.x/8 and move_spots[i].y==train.y/8+1 then
+		if move_spots[i].x==trainx and move_spots[i].y==trainy+1 then
 			train.which_dock=i
 			return
 		end
@@ -612,11 +693,11 @@ end
 --player
 
 function create_player()
-player={
+	player={
 		pos=1,
 		next_pos=0,
 		holding="",
-		state="idle",
+		state="arrive",
 		cur_spr=1,
 		frame_idx=1,
 		ticks=0
@@ -648,7 +729,7 @@ end
 function take_box()
 	--figure out which color to take
 	--you can take a different one if you want, it will just override the one you're currently holding
-	player.holding=color_hub[1]
+	player.holding=color_hub.order[1]
 end
 
 function put_box()
@@ -670,6 +751,7 @@ function update_player()
 		player.ticks=0
 		player.frame_idx+=1
 		if player.frame_idx>#current_anim.frames then
+			--if current_level>1 then stop(#current_anim.frames) end
 			if player.state=="leave" then
 				player.pos=player.next_pos
 				player.next_pos=0
@@ -745,21 +827,22 @@ __gff__
 0010000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
 __map__
-0000000000000000000000000000003000000000000000000000000000000000003000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+0000000000000000000000000000002800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+0000000000000000000000000000000000000909090909090909090000280000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+0000000000000000000000000000000000000000000000000009090000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+0101010101010101010101010101010101010101010101010400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+0000000000000000000000000000002800000000000000001301010101010101000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+0000000000000000000000000000000000000000000000000000000000000028000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
-0101010101010101010101010101010101010101010101010101010101010101010100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
-0000000000000000000000000000003100000000000000000000000000000000003100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
-0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
-0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
-0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
-0101010102010101010101010101010101010101010101010101010101010101010100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
-0000000011000000000000000000003100000000000000000000000000000000003100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
-0000000013010104000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+0101010102010101010101010101010101010101010101010104000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+0000000011000000000000000000002800000000000000000013010101010101000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+0000000013010104000000000000000000000000000000000000000000000028000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
 0000000000000011000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
 0000000000000011000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
-0101010101010112010101010101010101010101010101010101010101010101010100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
-0000000000000000000000000000003100000000000000000000000000000000003100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+0101010101010112010101010101010101010101010101010101040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+0000000000000000000000000000002800000000000000000000130101010101000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+0000000000000000000000000000000000000000000000000000000000000028000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
 __sfx__
 000200002f3402f3412f33136334363413634136331363313632136321363213631136315383003f3000030000300003000030000300003000030000300003000030000300003000030000300003000030000300
 00010000312502b250252502025019250122500e2500e6300e6300e6351520010200072000420000200002000d20009200082000820000200002000120026100121001e100061000d10019100251000c10024100
