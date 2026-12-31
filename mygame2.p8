@@ -29,12 +29,7 @@ function _init()
 			speed=1
 		}
 	}
-	color_hub={
-		order="rgb",
-		r_pos={old=0,cur=0,new=0},
-		g_pos={old=0,cur=0,new=0},
-		b_pos={old=0,cur=0,new=0}
-	}
+	
 	--color_hub = the base where you pick up a colored box
 	--dock(s) = the spots where you drop off boxes for trains
 	debug1=""
@@ -46,9 +41,7 @@ function _init()
 		{9,"r",20,"g"}
 	}
 	current_level=1
-	train_spawn_timer=0
-	train_sequence=1
-	level_ready_to_end=false
+	
 	level_score=0
 	total_score=0
 	camera_pos={
@@ -59,8 +52,6 @@ function _init()
 		move_duration=30,
 		move_pct=0
 		}
-	create_player()
-	find_spots()
 end
 
 function _update()
@@ -88,8 +79,8 @@ end
 
 -->8
 --functions
-function easeinoutquad(corner)
-	local t=lt.next_level_timer/lt.box_duration
+function easeinoutquad(corner,dx,sp)
+	local t=dx/sp
 	local p=0
 	if(t<.5) then
 		p=t*t*2
@@ -138,6 +129,7 @@ function update_game()
 	player_input()
 	update_player()
 	update_trains() 
+	update_color_dock()
 	if level_ready_to_end==true and #trains==0 then
 		state="lvl_transition"
 		set_player_state("leave")
@@ -157,6 +149,22 @@ function draw_game()
 	print_message()
 	--print("score: " .. level_score,base_pxl_to_camera_pxl(0,"x"),base_pxl_to_camera_pxl(120,"y"),7)
 	--camera(camera_pos.cur_pos.x,camera_pos.cur_pos.y) --put the camera where it should be
+end
+
+function new_level_setup()
+	color_hub={
+		order="rgb",
+		r_pos={old=0,cur=0,new=0},
+		g_pos={old=0,cur=0,new=0},
+		b_pos={old=0,cur=0,new=0},
+		y=0,
+		ticks=0,
+		speed=5
+	}
+	train_spawn_timer=0
+	train_sequence=1
+	level_ready_to_end=false
+	find_spots()
 end
 
 function print_message()
@@ -213,14 +221,35 @@ function draw_docks()
 	end
 end
 
+function update_color_dock()
+	if color_hub.ticks > color_hub.speed then return end
+	color_hub.ticks+=1
+	color_hub.r_pos.cur=flr(easeinoutquad(color_hub.r_pos,color_hub.ticks,color_hub.speed))
+	color_hub.b_pos.cur=flr(easeinoutquad(color_hub.b_pos,color_hub.ticks,color_hub.speed))
+	color_hub.g_pos.cur=flr(easeinoutquad(color_hub.g_pos,color_hub.ticks,color_hub.speed))
+end
+
 function draw_color_dock()
-	if move_spots==nil or #move_spots==0 then return end
-	local color_hub_location=move_spots[1]
+
 	for i=1,#color_hub.order do
 		change_color(sub(color_hub.order,i,i))
-		spr(25,color_hub_location.x*8-(8*i),color_hub_location.y*8)
+		if color_hub.order[i]=="r" then
+			spr(25,color_hub.r_pos.cur,color_hub.y)
+		elseif color_hub.order[i]=="g" then
+			spr(25,color_hub.g_pos.cur,color_hub.y)
+		elseif color_hub.order[i]=="b" then
+			spr(25,color_hub.b_pos.cur,color_hub.y)
+		end
 		pal()
 	end
+
+	-- if move_spots==nil or #move_spots==0 then return end
+	-- local color_hub_location=move_spots[1]
+	-- for i=1,#color_hub.order do
+	-- 	change_color(sub(color_hub.order,i,i))
+	-- 	spr(25,color_hub_location.x*8-(8*i),color_hub_location.y*8)
+	-- 	pal()
+	-- end
 	
 end
 
@@ -266,6 +295,19 @@ function find_spots()
 			end
 		end
 	end
+	color_hub.y=move_spots[1].y*8
+	for i=1,#color_hub.order do
+		if color_hub.order[i]=="r" then
+			color_hub.r_pos.old=move_spots[1].x*8-(8*i)
+			color_hub.r_pos.cur=color_hub.r_pos.old
+		elseif color_hub.order[i]=="g" then
+			color_hub.g_pos.old=move_spots[1].x*8-(8*i)
+			color_hub.g_pos.cur=color_hub.g_pos.old
+		elseif color_hub.order[i]=="b" then
+			color_hub.b_pos.old=move_spots[1].x*8-(8*i)
+			color_hub.b_pos.cur=color_hub.b_pos.old
+		end
+	end
 end
 
 function check_spawn_times()
@@ -282,12 +324,27 @@ function check_spawn_times()
 	end
 end
 
-function rotate_colors(dir)
+function rotate_dock(dir)
 	if dir==⬅️ then 
 		color_hub.order=sub(color_hub.order,3) .. sub(color_hub.order,1,2)
 	elseif dir==➡️ then 
 		color_hub.order=sub(color_hub.order,2) .. sub(color_hub.order,1,1)
 	end
+	if move_spots==nil or #move_spots==0 then return end
+	local color_hub_location=move_spots[1]
+	for i=1,#color_hub.order do
+		if color_hub.order[i]=="r" then
+			color_hub.r_pos.new=color_hub_location.x*8-(8*i)
+			color_hub.r_pos.old=color_hub.r_pos.cur
+		elseif color_hub.order[i]=="g" then
+			color_hub.g_pos.new=color_hub_location.x*8-(8*i)
+			color_hub.g_pos.old=color_hub.g_pos.cur
+		elseif color_hub.order[i]=="b" then
+			color_hub.b_pos.new=color_hub_location.x*8-(8*i)
+			color_hub.b_pos.old=color_hub.b_pos.cur
+		end
+	end
+	color_hub.ticks=0
 end
 
 -->8
@@ -296,6 +353,8 @@ function update_menu()
 	if btnp(❎) then
 		state="game"
 		camera(camera_pos.cur_pos.x,camera_pos.cur_pos.y)
+		new_level_setup()
+		create_player()
 	end
 end
 
@@ -338,7 +397,7 @@ function init_level_transition()
 		car_count=0,
 		level_result_line="level " .. current_level,
 		level_score_line="score: " .. level_score .. "/",
-		total_score_line="total: " .. total_score,
+		total_score_line="total: ",
 		next_level_line="press ❎ to ",
 		next_level_timer=0,
 		state="opening" -- opening, waiting, closing, loading
@@ -357,16 +416,20 @@ function init_level_transition()
 		lt.level_result_line=lt.level_result_line .. " complete!"
 		lt.next_level_line=lt.next_level_line .. "continue"
 		lt.win=true
+		total_score+=level_score
 	else
 		lt.level_result_line=lt.level_result_line .. " failed!"
 		lt.next_level_line=lt.next_level_line .. "retry"
 		lt.win=false
 	end
+
+	lt.total_score_line=lt.total_score_line .. total_score
 end
 
 function update_level_transition()
 
 	if lt.state=="done" then
+		new_level_setup()
 		create_player()
 		state="game"
 		return
@@ -404,7 +467,6 @@ function update_level_transition()
 	if lt.state=="loading" and lt.next_level_timer>lt.box_duration then
 		if lt.win then
 			current_level+=1
-			total_score+=level_score
 		end
 		level_score=0
 		level_ready_to_end=false
@@ -432,30 +494,31 @@ function update_level_transition()
  	end
 
 	lt.next_level_timer+=1
-
+	local dx=lt.next_level_timer
+	local sp=lt.box_duration
 	if lt.state=="opening" then 
-		lt.box1_x1[2]=flr(easeinoutquad(lt.box1_x1))
-		lt.box1_x2[2]=flr(easeinoutquad(lt.box1_x2))
-		lt.box1_y1[2]=flr(easeinoutquad(lt.box1_y1))
-		lt.box1_y2[2]=flr(easeinoutquad(lt.box1_y2))
+		lt.box1_x1[2]=flr(easeinoutquad(lt.box1_x1,dx,sp))
+		lt.box1_x2[2]=flr(easeinoutquad(lt.box1_x2,dx,sp))
+		lt.box1_y1[2]=flr(easeinoutquad(lt.box1_y1,dx,sp))
+		lt.box1_y2[2]=flr(easeinoutquad(lt.box1_y2,dx,sp))
 
-		lt.box2_x1[2]=flr(easeinoutquad(lt.box2_x1))
-		lt.box2_x2[2]=flr(easeinoutquad(lt.box2_x2))
-		lt.box2_y1[2]=flr(easeinoutquad(lt.box2_y1))
-		lt.box2_y2[2]=flr(easeinoutquad(lt.box2_y2))
+		lt.box2_x1[2]=flr(easeinoutquad(lt.box2_x1,dx,sp))
+		lt.box2_x2[2]=flr(easeinoutquad(lt.box2_x2,dx,sp))
+		lt.box2_y1[2]=flr(easeinoutquad(lt.box2_y1,dx,sp))
+		lt.box2_y2[2]=flr(easeinoutquad(lt.box2_y2,dx,sp))
 	elseif lt.state=="closing" then
-		lt.box1_x1[2]=flr(easeinoutquad({lt.box1_x1[3],lt.box1_x1[2],lt.box1_x1[1]}))
-		lt.box1_x2[2]=flr(easeinoutquad({lt.box1_x2[3],lt.box1_x2[2],lt.box1_x2[1]}))
-		lt.box1_y1[2]=flr(easeinoutquad({lt.box1_y1[3],lt.box1_y1[2],lt.box1_y1[1]}))
-		lt.box1_y2[2]=flr(easeinoutquad({lt.box1_y2[3],lt.box1_y2[2],lt.box1_y2[1]}))
+		lt.box1_x1[2]=flr(easeinoutquad({lt.box1_x1[3],lt.box1_x1[2],lt.box1_x1[1]},dx,sp))
+		lt.box1_x2[2]=flr(easeinoutquad({lt.box1_x2[3],lt.box1_x2[2],lt.box1_x2[1]},dx,sp))
+		lt.box1_y1[2]=flr(easeinoutquad({lt.box1_y1[3],lt.box1_y1[2],lt.box1_y1[1]},dx,sp))
+		lt.box1_y2[2]=flr(easeinoutquad({lt.box1_y2[3],lt.box1_y2[2],lt.box1_y2[1]},dx,sp))
 
-		lt.box2_x1[2]=flr(easeinoutquad({lt.box2_x1[3],lt.box2_x1[2],lt.box2_x1[1]}))
-		lt.box2_x2[2]=flr(easeinoutquad({lt.box2_x2[3],lt.box2_x2[2],lt.box2_x2[1]}))
-		lt.box2_y1[2]=flr(easeinoutquad({lt.box2_y1[3],lt.box2_y1[2],lt.box2_y1[1]}))
-		lt.box2_y2[2]=flr(easeinoutquad({lt.box2_y2[3],lt.box2_y2[2],lt.box2_y2[1]}))
+		lt.box2_x1[2]=flr(easeinoutquad({lt.box2_x1[3],lt.box2_x1[2],lt.box2_x1[1]},dx,sp))
+		lt.box2_x2[2]=flr(easeinoutquad({lt.box2_x2[3],lt.box2_x2[2],lt.box2_x2[1]},dx,sp))
+		lt.box2_y1[2]=flr(easeinoutquad({lt.box2_y1[3],lt.box2_y1[2],lt.box2_y1[1]},dx,sp))
+		lt.box2_y2[2]=flr(easeinoutquad({lt.box2_y2[3],lt.box2_y2[2],lt.box2_y2[1]},dx,sp))
 	elseif lt.state=="loading" then
-		camera_pos.cur_pos.x=flr(easeinoutquad({camera_pos.old_pos.x,camera_pos.cur_pos.x,camera_pos.new_pos.x}))
-		camera_pos.cur_pos.y=flr(easeinoutquad({camera_pos.old_pos.y,camera_pos.cur_pos.y,camera_pos.new_pos.y}))
+		camera_pos.cur_pos.x=flr(easeinoutquad({camera_pos.old_pos.x,camera_pos.cur_pos.x,camera_pos.new_pos.x},dx,sp))
+		camera_pos.cur_pos.y=flr(easeinoutquad({camera_pos.old_pos.y,camera_pos.cur_pos.y,camera_pos.new_pos.y},dx,sp))
 		camera(camera_pos.cur_pos.x,camera_pos.cur_pos.y)
 	end
 end
@@ -738,9 +801,9 @@ function player_input()
 			put_box()
 		end
 	elseif btnp(⬅️) then
-		rotate_colors(⬅️)
+		rotate_dock(⬅️)
 	elseif btnp(➡️) then
-		rotate_colors(➡️) 
+		rotate_dock(➡️) 
 	end 
 end
 
