@@ -36,9 +36,30 @@ function _init()
 	debug2=""
 	debug3=""
 	levels={
-		{30,"r",120,"b",120,"g"},
+		{30,"r"},
+		{30,"r",140,"b",140,"g"},
 		{9,"rr"},
-		{9,"r",20,"g"}
+		{30,"rr",140,"bb",140,"gg"},
+		{30,"rr",140,"rr",140,"rr"},
+		{30,"rgb",140,"bgr"},
+		{30,"r",140,"b",140,"g"},
+		{30,"r",140,"b",140,"g"},
+		{30,"r",140,"b",140,"g"},
+		{30,"r",140,"b",140,"g"},
+		{30,"r",140,"b",140,"g"},
+		{30,"r",140,"b",140,"g"},
+		{30,"r",140,"b",140,"g"},
+		{30,"r",140,"b",140,"g"},
+		{30,"r",140,"b",140,"g"},
+		{30,"r",140,"b",140,"g"},
+		{30,"r",140,"b",140,"g"},
+		{30,"r",140,"b",140,"g"},
+		{30,"r",140,"b",140,"g"},
+		{30,"r",140,"b",140,"g"},
+		{30,"r",140,"b",140,"g"},
+		{30,"r",140,"b",140,"g"},
+		{30,"r",140,"b",140,"g"},
+		
 	}
 	current_level=1
 	
@@ -79,7 +100,7 @@ end
 
 -->8
 --functions
-function easeinoutquad(corner,dx,sp)
+function easeinoutquad(coords,dx,sp)
 	local t=dx/sp
 	local p=0
 	if(t<.5) then
@@ -88,9 +109,17 @@ function easeinoutquad(corner,dx,sp)
 		t-=1
 		p=1-t*t*2
 	end
-	local full_dist=corner[3]-corner[1]
+	local full_dist=coords.new-coords.old
 	local this_dist=full_dist*p
-	return corner[1] + this_dist
+	return coords.old + this_dist
+end
+
+function easeinquad(coords,dx,sp)
+	local t=dx/sp
+	local p=t*t
+	local full_dist=coords.new-coords.old
+	local this_dist=full_dist*p
+	return coords.old + this_dist
 end
 
 function scrposx_t(i)
@@ -222,7 +251,19 @@ function draw_docks()
 end
 
 function update_color_dock()
-	if color_hub.ticks > color_hub.speed then return end
+	if color_hub.ticks > color_hub.speed then 
+		if color_hub.r_pos.new!=0 then
+			color_hub.r_pos.cur=color_hub.r_pos.new
+		end
+		if color_hub.b_pos.new!=0 then
+			color_hub.b_pos.cur=color_hub.b_pos.new
+		end
+		if color_hub.g_pos.new!=0 then
+			color_hub.g_pos.cur=color_hub.g_pos.new
+		end
+		return
+	end
+	if color_hub.r_pos.new==0 and color_hub.b_pos.new==0 and color_hub.g_pos.new==0 then return end
 	color_hub.ticks+=1
 	color_hub.r_pos.cur=flr(easeinoutquad(color_hub.r_pos,color_hub.ticks,color_hub.speed))
 	color_hub.b_pos.cur=flr(easeinoutquad(color_hub.b_pos,color_hub.ticks,color_hub.speed))
@@ -380,17 +421,17 @@ end
 function init_level_transition()
 	
 	lt={
-		box1_x1={64,0,10},
-		box2_x1={64,0,11},
+		box1_x1={old=64,cur=0,new=10},
+		box2_x1={old=64,cur=0,new=11},
 
-		box1_y1={64,0,32},
-		box2_y1={64,0,33},
+		box1_y1={old=64,cur=0,new=32},
+		box2_y1={old=64,cur=0,new=33},
 
-		box1_x2={64,0,118},
-		box2_x2={64,0,117},
+		box1_x2={old=64,cur=0,new=118},
+		box2_x2={old=64,cur=0,new=117},
 
-		box1_y2={64,0,96},
-		box2_y2={64,0,95},
+		box1_y2={old=64,cur=0,new=96},
+		box2_y2={old=64,cur=0,new=95},
 
 		box_duration=20,
 		win=false,
@@ -450,17 +491,21 @@ function update_level_transition()
 	end
 
 	if lt.state=="closing" and lt.next_level_timer>lt.box_duration then
-		lt.state="loading"
-		lt.next_level_timer=0
-		camera_pos.old_pos.x=camera_pos.cur_pos.x
-		camera_pos.old_pos.y=camera_pos.cur_pos.y
-		camera_pos.new_pos.x+=129
-		camera_pos.new_pos.y=0
-		if camera_pos.new_pos.x>16384 then
-			camera_pos.new_pos.x=0
-			camera_pos.new_pos.y+=129
+		if lt.win then 
+			lt.state="loading"
+			lt.next_level_timer=0
+			camera_pos.old_pos.x=camera_pos.cur_pos.x
+			camera_pos.old_pos.y=camera_pos.cur_pos.y
+			camera_pos.new_pos.x+=129
+			camera_pos.new_pos.y=0
+			if camera_pos.new_pos.x>16384 then
+				camera_pos.new_pos.x=0
+				camera_pos.new_pos.y+=129
+			end
+			camera_pos.ticks=0
+		else 
+			lt.state="done"
 		end
-		camera_pos.ticks=0
 		return
 	end
 
@@ -497,28 +542,68 @@ function update_level_transition()
 	local dx=lt.next_level_timer
 	local sp=lt.box_duration
 	if lt.state=="opening" then 
-		lt.box1_x1[2]=flr(easeinoutquad(lt.box1_x1,dx,sp))
-		lt.box1_x2[2]=flr(easeinoutquad(lt.box1_x2,dx,sp))
-		lt.box1_y1[2]=flr(easeinoutquad(lt.box1_y1,dx,sp))
-		lt.box1_y2[2]=flr(easeinoutquad(lt.box1_y2,dx,sp))
+		lt.box1_x1.cur=flr(easeinoutquad(lt.box1_x1,dx,sp))
+		lt.box1_x2.cur=flr(easeinoutquad(lt.box1_x2,dx,sp))
+		lt.box1_y1.cur=flr(easeinoutquad(lt.box1_y1,dx,sp))
+		lt.box1_y2.cur=flr(easeinoutquad(lt.box1_y2,dx,sp))
 
-		lt.box2_x1[2]=flr(easeinoutquad(lt.box2_x1,dx,sp))
-		lt.box2_x2[2]=flr(easeinoutquad(lt.box2_x2,dx,sp))
-		lt.box2_y1[2]=flr(easeinoutquad(lt.box2_y1,dx,sp))
-		lt.box2_y2[2]=flr(easeinoutquad(lt.box2_y2,dx,sp))
+		lt.box2_x1.cur=flr(easeinoutquad(lt.box2_x1,dx,sp))
+		lt.box2_x2.cur=flr(easeinoutquad(lt.box2_x2,dx,sp))
+		lt.box2_y1.cur=flr(easeinoutquad(lt.box2_y1,dx,sp))
+		lt.box2_y2.cur=flr(easeinoutquad(lt.box2_y2,dx,sp))
 	elseif lt.state=="closing" then
-		lt.box1_x1[2]=flr(easeinoutquad({lt.box1_x1[3],lt.box1_x1[2],lt.box1_x1[1]},dx,sp))
-		lt.box1_x2[2]=flr(easeinoutquad({lt.box1_x2[3],lt.box1_x2[2],lt.box1_x2[1]},dx,sp))
-		lt.box1_y1[2]=flr(easeinoutquad({lt.box1_y1[3],lt.box1_y1[2],lt.box1_y1[1]},dx,sp))
-		lt.box1_y2[2]=flr(easeinoutquad({lt.box1_y2[3],lt.box1_y2[2],lt.box1_y2[1]},dx,sp))
+		lt.box1_x1.cur=flr(easeinoutquad({
+			old=lt.box1_x1.new,
+			cur=lt.box1_x1.cur,
+			new=lt.box1_x1.old},
+			dx,sp))
+		lt.box1_x2.cur=flr(easeinoutquad({
+			old=lt.box1_x2.new,
+			cur=lt.box1_x2.cur,
+			new=lt.box1_x2.old},
+			dx,sp))
+		lt.box1_y1.cur=flr(easeinoutquad({
+			old=lt.box1_y1.new,
+			cur=lt.box1_y1.cur,
+			new=lt.box1_y1.old},
+			dx,sp))
+		lt.box1_y2.cur=flr(easeinoutquad({
+			old=lt.box1_y2.new,
+			cur=lt.box1_y2.cur,
+			new=lt.box1_y2.old},
+			dx,sp))
 
-		lt.box2_x1[2]=flr(easeinoutquad({lt.box2_x1[3],lt.box2_x1[2],lt.box2_x1[1]},dx,sp))
-		lt.box2_x2[2]=flr(easeinoutquad({lt.box2_x2[3],lt.box2_x2[2],lt.box2_x2[1]},dx,sp))
-		lt.box2_y1[2]=flr(easeinoutquad({lt.box2_y1[3],lt.box2_y1[2],lt.box2_y1[1]},dx,sp))
-		lt.box2_y2[2]=flr(easeinoutquad({lt.box2_y2[3],lt.box2_y2[2],lt.box2_y2[1]},dx,sp))
+		lt.box2_x1.cur=flr(easeinoutquad({
+			old=lt.box2_x1.new,
+			cur=lt.box2_x1.cur,
+			new=lt.box2_x1.old},
+			dx,sp))
+		lt.box2_x2.cur=flr(easeinoutquad({
+			old=lt.box2_x2.new,
+			cur=lt.box2_x2.cur,
+			new=lt.box2_x2.old},
+			dx,sp))
+		lt.box2_y1.cur=flr(easeinoutquad({
+			old=lt.box2_y1.new,
+			cur=lt.box2_y1.cur,
+			new=lt.box2_y1.old},
+			dx,sp))
+		lt.box2_y2.cur=flr(easeinoutquad({
+			old=lt.box2_y2.new,
+			cur=lt.box2_y2.cur,
+			new=lt.box2_y2.old},
+			dx,sp))
 	elseif lt.state=="loading" then
-		camera_pos.cur_pos.x=flr(easeinoutquad({camera_pos.old_pos.x,camera_pos.cur_pos.x,camera_pos.new_pos.x},dx,sp))
-		camera_pos.cur_pos.y=flr(easeinoutquad({camera_pos.old_pos.y,camera_pos.cur_pos.y,camera_pos.new_pos.y},dx,sp))
+		camera_pos.cur_pos.x=flr(easeinoutquad({
+			old=camera_pos.old_pos.x,
+			cur=camera_pos.cur_pos.x,
+			new=camera_pos.new_pos.x},
+			dx,sp))
+		camera_pos.cur_pos.y=flr(easeinoutquad({
+			old=camera_pos.old_pos.y,
+			cur=camera_pos.cur_pos.y,
+			new=camera_pos.new_pos.y},
+			dx,sp))
 		camera(camera_pos.cur_pos.x,camera_pos.cur_pos.y)
 	end
 end
@@ -532,16 +617,16 @@ function draw_level_transition()
 	draw_color_dock()
 	if lt.state!="loading" then
 		rectfill(
-			base_pxl_to_camera_pxl(lt.box1_x1[2],"x"),
-			base_pxl_to_camera_pxl(lt.box1_y1[2],"y"),
-			base_pxl_to_camera_pxl(lt.box1_x2[2],"x"),
-			base_pxl_to_camera_pxl(lt.box1_y2[2],"y"),
+			base_pxl_to_camera_pxl(lt.box1_x1.cur,"x"),
+			base_pxl_to_camera_pxl(lt.box1_y1.cur,"y"),
+			base_pxl_to_camera_pxl(lt.box1_x2.cur,"x"),
+			base_pxl_to_camera_pxl(lt.box1_y2.cur,"y"),
 			7)
 		rectfill(
-			base_pxl_to_camera_pxl(lt.box2_x1[2],"x"),
-			base_pxl_to_camera_pxl(lt.box2_y1[2],"y"),
-			base_pxl_to_camera_pxl(lt.box2_x2[2],"x"),
-			base_pxl_to_camera_pxl(lt.box2_y2[2],"y"),
+			base_pxl_to_camera_pxl(lt.box2_x1.cur,"x"),
+			base_pxl_to_camera_pxl(lt.box2_y1.cur,"y"),
+			base_pxl_to_camera_pxl(lt.box2_x2.cur,"x"),
+			base_pxl_to_camera_pxl(lt.box2_y2.cur,"y"),
 			5)
 		if lt.state=="waiting" then
 			local upper_x=base_pxl_to_camera_pxl(64-(#lt.level_result_line*2),"x")
